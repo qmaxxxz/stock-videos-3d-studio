@@ -261,28 +261,47 @@ async function renderEngine(browser, engine) {
     videoPath
   ]);
 
-  // ------------------------------------------------
-  // VERIFY OUTPUT
-  // ------------------------------------------------
 
-  await runCommand("ffprobe", [
-    "-v", "error",
-    "-select_streams", "v:0",
-    "-show_entries",
-    "stream=codec_name,width,height,r_frame_rate",
-    "-show_entries",
-    "format=duration",
-    "-of", "default=noprint_wrappers=1",
-    videoPath
-  ]);
+// ------------------------------------------------
+// VERIFY OUTPUT
+// ------------------------------------------------
 
-  fs.rmSync(frameDir, {
-    recursive: true,
-    force: true
-  });
+const probeText = await captureCommand("ffprobe", [
+  "-v", "error",
+  "-select_streams", "v:0",
+  "-show_entries",
+  "stream=codec_name,width,height,r_frame_rate",
+  "-show_entries",
+  "format=duration",
+  "-of", "json",
+  videoPath
+]);
 
-  console.log("\nSUCCESS:", videoPath);
+const probe = JSON.parse(probeText);
+const stream = probe.streams?.[0];
+
+if (!stream) {
+  throw new Error("No video stream found");
 }
+
+console.log("VIDEO VERIFICATION:", stream);
+
+if (
+  stream.codec_name !== "h264" ||
+  stream.width !== width ||
+  stream.height !== height ||
+  stream.r_frame_rate !== `${fps}/1`
+) {
+  throw new Error("Video failed technical verification");
+}
+
+const actualDuration = Number(probe.format.duration);
+
+if (Math.abs(actualDuration - seconds) > 0.1) {
+  throw new Error("Incorrect video duration: " + actualDuration);
+}
+
+console.log("VIDEO PASSED TECHNICAL VERIFICATION");
 
 // --------------------------------------------------
 // MAIN
