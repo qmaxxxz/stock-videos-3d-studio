@@ -22,7 +22,15 @@ scene.fog = new THREE.Fog("#10172c", 15, 38);
 const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
 camera.position.set(8, 7, 12);
 
+
+const canvas = document.querySelector("#stage");
+
+if (!canvas) {
+  throw new Error("Canvas #stage not found in index.html");
+}
+
 const renderer = new THREE.WebGLRenderer({
+  canvas: canvas,
   antialias: true,
   alpha: false,
   powerPreference: "high-performance"
@@ -36,13 +44,13 @@ renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-renderer.domElement.id = "stage";
-renderer.domElement.style.width = "100%";
-renderer.domElement.style.height = "100%";
-renderer.domElement.style.display = "block";
+canvas.style.width = "100%";
+canvas.style.height = "100%";
+canvas.style.display = "block";
+
 document.body.style.margin = "0";
 document.body.style.overflow = "hidden";
-document.body.appendChild(renderer.domElement);
+
 
 // --------------------------------------------------
 // LIGHTING
