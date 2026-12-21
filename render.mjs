@@ -173,7 +173,7 @@ function captureCommand(command, commandArgs) {
 // RENDER ONE ENGINE
 // --------------------------------------------------
 
-async function renderEngine(browser, engine) {
+async function renderEngine(browser, engine, concept) {
 
   console.log("\n================================");
   console.log("ENGINE:", engine.toUpperCase());
@@ -211,10 +211,11 @@ async function renderEngine(browser, engine) {
     });
 
     const url =
-      `http://127.0.0.1:4173/` +
-      `?engine=${engine}` +
-      `&width=${width}` +
-      `&height=${height}`;
+  `http://127.0.0.1:4173/` +
+  `?engine=${engine}` +
+  `&concept=${concept}` +
+  `&width=${width}` +
+  `&height=${height}`;
 
     await page.goto(url, {
       waitUntil: "networkidle",
@@ -275,7 +276,7 @@ async function renderEngine(browser, engine) {
   // ------------------------------------------------
 
   const videoName =
-    `miniature_${engine}_${width}x${height}_${seconds}s.mp4`;
+  `miniature_${engine}_${concept}_${width}x${height}_${seconds}s.mp4`;
 
   const videoPath = path.join(engineOut, videoName);
 
