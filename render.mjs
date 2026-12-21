@@ -1,4 +1,3 @@
-
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -71,16 +70,11 @@ const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     let pathname = decodeURIComponent(url.pathname);
 
-    if (pathname === "/") {
-      pathname = "/index.html";
-    }
+    if (pathname === "/") pathname = "/index.html";
 
     const file = path.resolve(ROOT, "." + pathname);
 
-    if (
-      file !== ROOT &&
-      !file.startsWith(ROOT + path.sep)
-    ) {
+    if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
       res.writeHead(403);
       res.end("Forbidden");
       return;
@@ -93,8 +87,7 @@ const server = http.createServer((req, res) => {
     }
 
     res.writeHead(200, {
-      "Content-Type":
-        mime[path.extname(file)] || "application/octet-stream",
+      "Content-Type": mime[path.extname(file)] || "application/octet-stream",
       "Cache-Control": "no-store"
     });
 
@@ -107,7 +100,8 @@ const server = http.createServer((req, res) => {
 });
 
 function startServer() {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
     server.listen(4173, "127.0.0.1", resolve);
   });
 }
@@ -127,6 +121,37 @@ function runCommand(command, commandArgs) {
     child.on("close", code => {
       if (code === 0) resolve();
       else reject(new Error(command + " exited with " + code));
+    });
+  });
+}
+
+// --------------------------------------------------
+// CAPTURE COMMAND OUTPUT
+// --------------------------------------------------
+
+function captureCommand(command, commandArgs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, commandArgs);
+
+    let stdout = "";
+    let stderr = "";
+
+    child.stdout.on("data", data => {
+      stdout += data.toString();
+    });
+
+    child.stderr.on("data", data => {
+      stderr += data.toString();
+    });
+
+    child.on("error", reject);
+
+    child.on("close", code => {
+      if (code === 0) {
+        resolve(stdout);
+      } else {
+        reject(new Error(stderr || command + " failed"));
+      }
     });
   });
 }
@@ -261,47 +286,64 @@ async function renderEngine(browser, engine) {
     videoPath
   ]);
 
+  // ------------------------------------------------
+  // VERIFY OUTPUT
+  // ------------------------------------------------
 
-// ------------------------------------------------
-// VERIFY OUTPUT
-// ------------------------------------------------
+  console.log("\nVERIFYING VIDEO:", videoName);
 
-const probeText = await captureCommand("ffprobe", [
-  "-v", "error",
-  "-select_streams", "v:0",
-  "-show_entries",
-  "stream=codec_name,width,height,r_frame_rate",
-  "-show_entries",
-  "format=duration",
-  "-of", "json",
-  videoPath
-]);
+  const probeText = await captureCommand("ffprobe", [
+    "-v", "error",
+    "-select_streams", "v:0",
+    "-show_entries",
+    "stream=codec_name,width,height,r_frame_rate",
+    "-show_entries",
+    "format=duration",
+    "-of", "json",
+    videoPath
+  ]);
 
-const probe = JSON.parse(probeText);
-const stream = probe.streams?.[0];
+  const probe = JSON.parse(probeText);
+  const stream = probe.streams?.[0];
 
-if (!stream) {
-  throw new Error("No video stream found");
+  if (!stream) {
+    throw new Error("No video stream found");
+  }
+
+  console.log("VIDEO VERIFICATION:", stream);
+
+  if (
+    stream.codec_name !== "h264" ||
+    stream.width !== width ||
+    stream.height !== height ||
+    stream.r_frame_rate !== `${fps}/1`
+  ) {
+    throw new Error("Video failed technical verification");
+  }
+
+  const actualDuration = Number(probe.format.duration);
+
+  if (
+    !Number.isFinite(actualDuration) ||
+    Math.abs(actualDuration - seconds) > 0.1
+  ) {
+    throw new Error("Incorrect video duration: " + actualDuration);
+  }
+
+  console.log("VIDEO PASSED TECHNICAL VERIFICATION");
+
+  // ------------------------------------------------
+  // CLEAN TEMPORARY FRAMES
+  // ------------------------------------------------
+
+  fs.rmSync(frameDir, {
+    recursive: true,
+    force: true
+  });
+
+  console.log("OUTPUT:", videoPath);
+  console.log("ENGINE COMPLETED:", engine);
 }
-
-console.log("VIDEO VERIFICATION:", stream);
-
-if (
-  stream.codec_name !== "h264" ||
-  stream.width !== width ||
-  stream.height !== height ||
-  stream.r_frame_rate !== `${fps}/1`
-) {
-  throw new Error("Video failed technical verification");
-}
-
-const actualDuration = Number(probe.format.duration);
-
-if (Math.abs(actualDuration - seconds) > 0.1) {
-  throw new Error("Incorrect video duration: " + actualDuration);
-}
-
-console.log("VIDEO PASSED TECHNICAL VERIFICATION");
 
 // --------------------------------------------------
 // MAIN
@@ -311,33 +353,40 @@ async function main() {
 
   await startServer();
 
-  const browser = await chromium.launch({
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-      "--enable-webgl",
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-      "--disable-gpu-sandbox"
-    ]
-  });
+  let browser;
 
   try {
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--enable-webgl",
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--disable-gpu-sandbox"
+      ]
+    });
+
     for (const engine of engines) {
       await renderEngine(browser, engine);
     }
-  } finally {
-    await browser.close();
-    server.close();
-  }
 
-  console.log("\nALL RENDERS COMPLETED.");
+    console.log("\nALL RENDERS COMPLETED.");
+
+  } finally {
+    if (browser) {
+      await browser.close();
+    }
+
+    if (server.listening) {
+      await new Promise(resolve => server.close(resolve));
+    }
+  }
 }
 
 main().catch(error => {
   console.error("\nRENDER FAILED:", error);
-  server.close();
   process.exitCode = 1;
 });
