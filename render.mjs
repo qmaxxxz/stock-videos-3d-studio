@@ -27,6 +27,19 @@ const engines =
     ? ["clay", "papercut"]
     : [engineArg];
 
+const concepts = [
+  "moonlit-village",
+  "iftar-dinner",
+  "ramadan-market",
+  "eid-town",
+  "kindness-village",
+  "lantern-town",
+  "dragon-festival",
+  "lion-celebration",
+  "lunar-reunion",
+  "fireworks-city"
+];
+
 if (!engines.every(x => ["clay", "papercut"].includes(x))) {
   throw new Error("Engine must be clay, papercut or both");
 }
