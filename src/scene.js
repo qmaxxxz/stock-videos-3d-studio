@@ -1,709 +1,716 @@
-
 import * as THREE from "three";
+
+// ==================================================
+// STOCK VIDEOS 3D STUDIO - SEASONAL COLLECTION
+// 10 concepts | Clay 3D | Papercut 3D
+// ==================================================
 
 const params = new URLSearchParams(location.search);
 
 const ENGINE = params.get("engine") || "clay";
-const WIDTH = Number(params.get("width") || 3840);
-const HEIGHT = Number(params.get("height") || 2160);
+const CONCEPT = params.get("concept") ||
+  (ENGINE === "papercut" ? "lantern-town" : "moonlit-village");
 
-if (!["clay", "papercut"].includes(ENGINE)) {
-  throw new Error("Unknown engine: " + ENGINE);
-}
+const W = Number(params.get("width") || 3840);
+const H = Number(params.get("height") || 2160);
+const DURATION = 10;
 
-// --------------------------------------------------
-// RENDERER
-// --------------------------------------------------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#10172c");
+scene.fog = new THREE.Fog("#10172c", 15, 38);
 
-const canvas = document.getElementById("stage");
+const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
+camera.position.set(8, 7, 12);
 
 const renderer = new THREE.WebGLRenderer({
-  canvas,
   antialias: true,
   alpha: false,
   powerPreference: "high-performance"
 });
 
 renderer.setPixelRatio(1);
-renderer.setSize(WIDTH, HEIGHT, false);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.setSize(W, H);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.25;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-// --------------------------------------------------
-// SCENE
-// --------------------------------------------------
-
-const scene = new THREE.Scene();
-
-scene.background = new THREE.Color(
-  ENGINE === "clay" ? "#b9dce5" : "#d7e9ec"
-);
-
-scene.fog = new THREE.Fog(
-  scene.background,
-  23,
-  48
-);
-
-const camera = new THREE.PerspectiveCamera(
-  ENGINE === "clay" ? 38 : 34,
-  WIDTH / HEIGHT,
-  0.1,
-  100
-);
-
-if (ENGINE === "clay") {
-  camera.position.set(10, 9, 17);
-  camera.lookAt(0, 1.1, 0);
-} else {
-  camera.position.set(0, 2.5, 23);
-  camera.lookAt(0, 0, 0);
-}
+renderer.domElement.id = "stage";
+renderer.domElement.style.width = "100%";
+renderer.domElement.style.height = "100%";
+renderer.domElement.style.display = "block";
+document.body.style.margin = "0";
+document.body.style.overflow = "hidden";
+document.body.appendChild(renderer.domElement);
 
 // --------------------------------------------------
 // LIGHTING
 // --------------------------------------------------
 
-const hemisphere = new THREE.HemisphereLight(
-  0xe7f5ff,
-  0x80614a,
-  2.0
-);
+scene.add(new THREE.HemisphereLight("#d8e7ff", "#55402c", 2.1));
 
-scene.add(hemisphere);
+const moonLight = new THREE.DirectionalLight("#dce8ff", 3.2);
+moonLight.position.set(-7, 12, 8);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+scene.add(moonLight);
 
-const keyLight = new THREE.DirectionalLight(
-  0xffedce,
-  3.2
-);
+const warmLight = new THREE.PointLight("#ffad55", 95, 22, 2);
+warmLight.position.set(2, 5, 3);
+scene.add(warmLight);
 
-keyLight.position.set(-7, 12, 9);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
-keyLight.shadow.camera.left = -15;
-keyLight.shadow.camera.right = 15;
-keyLight.shadow.camera.top = 15;
-keyLight.shadow.camera.bottom = -15;
-keyLight.shadow.normalBias = 0.035;
-
-scene.add(keyLight);
-
-const fillLight = new THREE.DirectionalLight(
-  0xb9dcff,
-  1.1
-);
-
-fillLight.position.set(8, 5, -8);
+const fillLight = new THREE.PointLight("#6a8dff", 55, 20, 2);
+fillLight.position.set(-7, 4, -5);
 scene.add(fillLight);
 
 // --------------------------------------------------
 // MATERIALS
 // --------------------------------------------------
 
-function clayMaterial(color, roughness = 0.83) {
+const clay = ENGINE === "clay";
+
+function mat(color, roughness = 0.8, metalness = 0) {
   return new THREE.MeshStandardMaterial({
     color,
-    roughness,
-    metalness: 0
+    roughness: clay ? roughness : 0.95,
+    metalness: clay ? metalness : 0,
+    flatShading: !clay
   });
 }
 
-function paperMaterial(color) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.96,
-    metalness: 0
-  });
-}
-
-const clay = {
-  ground: clayMaterial("#8dbd78"),
-  grass: clayMaterial("#a5ca83"),
-  darkGrass: clayMaterial("#668d57"),
-  trunk: clayMaterial("#95634a"),
-  leaf1: clayMaterial("#4c9767"),
-  leaf2: clayMaterial("#70b77a"),
-  leaf3: clayMaterial("#b3c879"),
-  roof: clayMaterial("#d77958"),
-  wall: clayMaterial("#f2d5a0"),
-  window: clayMaterial("#91cbd2"),
-  door: clayMaterial("#9a674c"),
-  stone: clayMaterial("#c9c2a9"),
-  water: new THREE.MeshPhysicalMaterial({
-    color: "#67bdce",
-    roughness: 0.24,
-    metalness: 0,
-    clearcoat: 0.5
-  })
-};
+const green = mat("#557b4a");
+const darkGreen = mat("#294c3b");
+const lightGreen = mat("#91a96a");
+const red = mat("#b92e32");
+const gold = mat("#e9b84c", 0.35);
+const cream = mat("#f3d9a4");
+const brown = mat("#805039");
+const blue = mat("#416b91");
+const pink = mat("#dc8290");
+const white = mat("#fff0d5");
+const black = mat("#252a38");
+const waterMat = new THREE.MeshStandardMaterial({
+  color: "#4b9bb0",
+  roughness: 0.25,
+  metalness: 0.15
+});
 
 // --------------------------------------------------
-// HELPERS
-// --------------------------------------------------
-
-function addMesh(geometry, material, position, parent = scene) {
-  const mesh = new THREE.Mesh(geometry, material);
-
-  mesh.position.set(...position);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-
-  parent.add(mesh);
-  return mesh;
-}
-
-function sphere(parent, material, x, y, z, sx, sy, sz) {
-  const mesh = addMesh(
-    new THREE.SphereGeometry(1, 28, 20),
-    material,
-    [x, y, z],
-    parent
-  );
-
-  mesh.scale.set(sx, sy, sz);
-  return mesh;
-}
-
-function box(parent, material, x, y, z, sx, sy, sz) {
-  const mesh = addMesh(
-    new THREE.BoxGeometry(sx, sy, sz),
-    material,
-    [x, y, z],
-    parent
-  );
-
-  return mesh;
-}
-
-function cone(parent, material, x, y, z, radius, height) {
-  return addMesh(
-    new THREE.ConeGeometry(radius, height, 24),
-    material,
-    [x, y, z],
-    parent
-  );
-}
-
-function cylinder(parent, material, x, y, z, r1, r2, height) {
-  return addMesh(
-    new THREE.CylinderGeometry(r1, r2, height, 20),
-    material,
-    [x, y, z],
-    parent
-  );
-}
-
-// --------------------------------------------------
-// CLAY MINIATURE ENGINE
+// OBJECT HELPERS
 // --------------------------------------------------
 
 const animated = [];
+const floating = [];
+const rotating = [];
 
-function createClayWorld() {
+function addMesh(geometry, material, x, y, z, parent = scene) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
 
-  const root = new THREE.Group();
-  scene.add(root);
-
-  // Floating miniature island
-  cylinder(
-    root,
-    clay.trunk,
-    0, -0.38, 0,
-    7.2, 7.8, 0.85
+function box(x, y, z, sx, sy, sz, material, parent = scene) {
+  return addMesh(
+    new THREE.BoxGeometry(sx, sy, sz),
+    material, x, y, z, parent
   );
+}
 
-  cylinder(
-    root,
-    clay.grass,
-    0, 0.05, 0,
-    7.2, 7.2, 0.2
+function sphere(x, y, z, r, material, parent = scene) {
+  return addMesh(
+    new THREE.SphereGeometry(r, clay ? 24 : 8, clay ? 16 : 5),
+    material, x, y, z, parent
   );
+}
 
-  // Rolling terrain
-  sphere(
-    root, clay.ground,
-    0, 0.05, 0,
-    7.0, 0.6, 6.3
+function cylinder(x, y, z, rt, rb, h, material, parent = scene) {
+  return addMesh(
+    new THREE.CylinderGeometry(rt, rb, h, clay ? 20 : 8),
+    material, x, y, z, parent
   );
+}
 
-  // Mountains
-  const mountainColors = [
-    clayMaterial("#a6c6c2"),
-    clayMaterial("#91b4b0"),
-    clayMaterial("#c3d6c9")
-  ];
+function cone(x, y, z, r, h, material, parent = scene) {
+  return addMesh(
+    new THREE.ConeGeometry(r, h, clay ? 20 : 8),
+    material, x, y, z, parent
+  );
+}
 
-  for (let i = 0; i < 7; i++) {
-    const x = -6 + i * 2;
-    const h = 3.5 + (i % 3) * 0.65;
+function group(x = 0, y = 0, z = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  scene.add(g);
+  return g;
+}
 
-    cone(
-      root,
-      mountainColors[i % 3],
-      x, h / 2 - 0.1, -4.4,
-      2.0, h
-    );
-  }
+// --------------------------------------------------
+// MINIATURE LANDSCAPE
+// --------------------------------------------------
 
-  // Forest trees
-  const treePositions = [
-    [-5, -2.6], [-4, 1.6], [-5.4, 2.7],
-    [4.5, -2.7], [5.2, 1.5], [3.8, 3.0],
-    [-2.8, -3.5], [2.8, -3.6]
-  ];
+const island = cylinder(0, -0.55, 0, 5.2, 5.7, 1.1, green);
+island.scale.z = 0.78;
 
-  treePositions.forEach(([x, z], i) => {
-    const tree = new THREE.Group();
-    tree.position.set(x, 0.35, z);
-    root.add(tree);
+const islandTop = cylinder(0, -0.02, 0, 5.1, 5.1, 0.12, lightGreen);
+islandTop.scale.z = 0.78;
 
-    cylinder(
-      tree, clay.trunk,
-      0, 0.65, 0,
-      0.19, 0.25, 1.3
-    );
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(4.9, 64),
+  green
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0.06;
+ground.scale.set(1, 0.78, 1);
+ground.receiveShadow = true;
+scene.add(ground);
 
-    const leafMaterials = [
-      clay.leaf1,
-      clay.leaf2,
-      clay.leaf3
-    ];
+// Small stones and grass
+for (let i = 0; i < 42; i++) {
+  const a = i * 2.399;
+  const r = 1.4 + (i % 7) * 0.48;
+  const x = Math.cos(a) * r;
+  const z = Math.sin(a) * r * 0.72;
 
-    sphere(
-      tree, leafMaterials[i % 3],
-      0, 1.65, 0,
-      0.85, 1.0, 0.78
-    );
+  const stone = sphere(
+    x, 0.12, z,
+    0.06 + (i % 3) * 0.025,
+    i % 2 ? cream : darkGreen
+  );
+  stone.scale.set(1.5, 0.5, 1);
+}
 
-    sphere(
-      tree, leafMaterials[(i + 1) % 3],
-      -0.25, 2.15, 0,
-      0.62, 0.65, 0.62
-    );
+// --------------------------------------------------
+// TREES
+// --------------------------------------------------
 
-    animated.push({
-      object: tree,
-      type: "sway",
-      phase: i * 0.8
-    });
+function makeTree(x, z, size = 1) {
+  const g = group(x, 0, z);
+  const trunk = cylinder(0, 0.55 * size, 0, 0.13 * size,
+    0.17 * size, 1.1 * size, brown, g);
+
+  const crown = sphere(0, 1.45 * size, 0,
+    0.65 * size, darkGreen, g);
+  crown.scale.set(1, 1.12, 0.9);
+
+  sphere(-0.35 * size, 1.35 * size, 0.05,
+    0.35 * size, green, g);
+  sphere(0.35 * size, 1.42 * size, -0.04,
+    0.36 * size, lightGreen, g);
+
+  animated.push({
+    object: g,
+    type: "sway",
+    amount: 0.055 + size * 0.012
   });
 
-  // Main cottage
-  const house = new THREE.Group();
-  house.position.set(0, 0.5, 0.8);
-  root.add(house);
+  return g;
+}
 
-  box(
-    house, clay.wall,
-    0, 1.0, 0,
-    2.7, 2.0, 2.1
-  );
+for (let i = 0; i < 13; i++) {
+  const a = i * Math.PI * 2 / 13;
+  const r = 3.7 + (i % 2) * 0.35;
+  makeTree(Math.cos(a) * r, Math.sin(a) * r * 0.72,
+    0.75 + (i % 3) * 0.13);
+}
 
-  // Roof
-  const roof = new THREE.Group();
-  roof.position.set(0, 2.1, 0);
-  house.add(roof);
+// --------------------------------------------------
+// HOUSES
+// --------------------------------------------------
 
-  const roofLeft = box(
-    roof, clay.roof,
-    -0.68, 0.48, 0,
-    1.65, 0.22, 2.5
-  );
+function makeHouse(x, z, color = cream, scale = 1) {
+  const g = group(x, 0, z);
 
-  roofLeft.rotation.z = -0.53;
+  box(0, 0.65 * scale, 0,
+    1.35 * scale, 1.3 * scale, 1.1 * scale,
+    color, g);
 
-  const roofRight = box(
-    roof, clay.roof,
-    0.68, 0.48, 0,
-    1.65, 0.22, 2.5
-  );
+  const roof = cone(0, 1.75 * scale, 0,
+    1.15 * scale, 1.0 * scale, red, g);
+  roof.scale.z = 0.75;
 
-  roofRight.rotation.z = 0.53;
+  box(0, 0.43 * scale, 0.56 * scale,
+    0.32 * scale, 0.55 * scale, 0.06,
+    brown, g);
 
-  // Door and windows
-  box(
-    house, clay.door,
-    0, 0.58, 1.08,
-    0.57, 1.15, 0.12
-  );
-
-  for (const x of [-0.86, 0.86]) {
-    box(
-      house, clay.window,
-      x, 1.22, 1.08,
-      0.48, 0.55, 0.12
-    );
-
-    box(
-      house, clay.trunk,
-      x, 1.22, 1.15,
-      0.06, 0.62, 0.05
-    );
+  for (const dx of [-0.42, 0.42]) {
+    box(dx * scale, 0.85 * scale, 0.57 * scale,
+      0.23 * scale, 0.27 * scale, 0.05,
+      gold, g);
   }
 
-  // Chimney
-  box(
-    house, clay.roof,
-    0.72, 2.8, -0.3,
-    0.35, 0.9, 0.4
-  );
+  const lamp = new THREE.PointLight("#ffbd63", 4, 4);
+  lamp.position.set(0, 1.1 * scale, 0.8 * scale);
+  g.add(lamp);
 
-  // Pond
-  const pond = cylinder(
-    root,
-    clay.water,
-    2.9, 0.19, 1.5,
-    1.4, 1.4, 0.12
-  );
+  return g;
+}
 
-  pond.scale.set(1.3, 1, 0.75);
+makeHouse(-1.7, -1.2, cream, 1.05);
+makeHouse(1.6, -1.5, pink, 0.85);
+makeHouse(0.2, 2.1, white, 0.72);
 
-  // Stone pathway
-  for (let i = 0; i < 8; i++) {
-    const stone = sphere(
-      root,
-      clay.stone,
-      0.1 + i * 0.23,
-      0.23,
-      2.1 + i * 0.43,
-      0.22, 0.08, 0.18
-    );
+// --------------------------------------------------
+// MOSQUE
+// --------------------------------------------------
 
-    stone.rotation.y = i * 0.3;
+function makeMosque() {
+  const g = group(0, 0, -0.9);
+
+  box(0, 0.9, 0, 2.0, 1.8, 1.6, cream, g);
+
+  const dome = sphere(0, 2.0, 0, 0.85, green, g);
+  dome.scale.set(1.15, 0.75, 1);
+
+  cylinder(-0.95, 1.55, 0, 0.18, 0.23, 2.6, cream, g);
+  cylinder(0.95, 1.55, 0, 0.18, 0.23, 2.6, cream, g);
+
+  cone(-0.95, 2.95, 0, 0.24, 0.5, gold, g);
+  cone(0.95, 2.95, 0, 0.24, 0.5, gold, g);
+  cone(0, 2.85, 0, 0.14, 0.45, gold, g);
+
+  for (const x of [-0.55, 0, 0.55]) {
+    box(x, 0.9, 0.83, 0.25, 0.55, 0.08, blue, g);
   }
 
-  // Flowers
-  const flowerColors = [
-    clayMaterial("#f6c86e"),
-    clayMaterial("#e99ca9"),
-    clayMaterial("#b9a2d8")
-  ];
+  return g;
+}
 
-  for (let i = 0; i < 18; i++) {
-    const x = Math.sin(i * 2.4) * 5.2;
-    const z = Math.cos(i * 2.1) * 4.1;
+// --------------------------------------------------
+// LANTERNS
+// --------------------------------------------------
 
-    sphere(
-      root,
-      flowerColors[i % 3],
-      x, 0.58, z,
-      0.13, 0.13, 0.13
-    );
+function makeLantern(x, y, z, color = red, size = 0.5) {
+  const g = group(x, y, z);
+
+  cylinder(0, 0, 0, size * 0.55, size * 0.55,
+    size * 1.1, color, g);
+
+  sphere(0, size * 0.55, 0, size * 0.48, color, g);
+  sphere(0, -size * 0.55, 0, size * 0.48, color, g);
+
+  cylinder(0, size * 0.68, 0,
+    size * 0.16, size * 0.16, 0.1, gold, g);
+
+  cylinder(0, -size * 0.8, 0,
+    size * 0.035, size * 0.035, size * 0.45, gold, g);
+
+  const light = new THREE.PointLight("#ff9d45", 5, 4);
+  g.add(light);
+
+  animated.push({
+    object: g,
+    type: "swing",
+    amount: 0.16
+  });
+
+  floating.push(g);
+  return g;
+}
+
+// --------------------------------------------------
+// FLOWERS
+// --------------------------------------------------
+
+function makeFlower(x, z, color = pink) {
+  const g = group(x, 0, z);
+
+  cylinder(0, 0.18, 0, 0.035, 0.035, 0.36, green, g);
+
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    sphere(Math.cos(a) * 0.12, 0.42,
+      Math.sin(a) * 0.12, 0.11, color, g);
   }
 
-  // Floating clouds
-  for (let i = 0; i < 3; i++) {
-    const cloud = new THREE.Group();
-    cloud.position.set(-5 + i * 5, 6 + i * 0.5, -3);
-    root.add(cloud);
+  sphere(0, 0.42, 0, 0.09, gold, g);
 
-    sphere(cloud, clayMaterial("#ffffff"), 0, 0, 0, 1.1, 0.42, 0.45);
-    sphere(cloud, clayMaterial("#ffffff"), 0.8, 0.1, 0, 0.8, 0.5, 0.5);
-    sphere(cloud, clayMaterial("#ffffff"), -0.7, 0.1, 0, 0.75, 0.42, 0.45);
+  animated.push({
+    object: g,
+    type: "sway",
+    amount: 0.12
+  });
 
-    animated.push({
-      object: cloud,
-      type: "cloud",
-      phase: i * 2
-    });
+  return g;
+}
+
+for (let i = 0; i < 18; i++) {
+  const a = i * 2.4;
+  const r = 2.6 + (i % 3) * 0.25;
+  makeFlower(Math.cos(a) * r, Math.sin(a) * r * 0.7,
+    i % 2 ? pink : gold);
+}
+
+// --------------------------------------------------
+// WATER POND
+// --------------------------------------------------
+
+const pond = addMesh(
+  new THREE.CircleGeometry(1.05, 48),
+  waterMat,
+  1.0, 0.1, 0.7
+);
+pond.rotation.x = -Math.PI / 2;
+pond.scale.set(1.1, 0.7, 1);
+
+// --------------------------------------------------
+// FESTIVAL TABLE
+// --------------------------------------------------
+
+function makeFood(x, z) {
+  const g = group(x, 0.1, z);
+
+  cylinder(0, 0.75, 0, 0.9, 0.9, 0.15, brown, g);
+  cylinder(0, 0.38, 0, 0.12, 0.16, 0.7, brown, g);
+
+  for (let i = 0; i < 7; i++) {
+    const a = i * Math.PI * 2 / 7;
+    sphere(Math.cos(a) * 0.48, 0.91,
+      Math.sin(a) * 0.48, 0.19,
+      i % 2 ? cream : gold, g);
+  }
+
+  sphere(0, 0.96, 0, 0.22, red, g);
+  return g;
+}
+
+// --------------------------------------------------
+// DRAGON
+// --------------------------------------------------
+
+const dragonParts = [];
+
+function makeDragon() {
+  const dragon = group(0, 1.5, 0);
+
+  const body = [];
+  for (let i = 0; i < 13; i++) {
+    const part = sphere(
+      (i - 6) * 0.32,
+      Math.sin(i * 0.5) * 0.3,
+      0,
+      0.3,
+      i % 2 ? gold : red,
+      dragon
+    );
+    body.push(part);
+  }
+
+  const head = group(2.4, 0.1, 0);
+  sphere(0, 0, 0, 0.48, red, head);
+  sphere(0.2, 0.22, 0.25, 0.12, white, head);
+  sphere(0.2, 0.22, -0.25, 0.12, white, head);
+  cone(0.55, 0.05, 0, 0.22, 0.6, gold, head);
+  dragon.add(head);
+
+  dragonParts.push({ dragon, body, head });
+  return dragon;
+}
+
+// --------------------------------------------------
+// LION DANCE
+// --------------------------------------------------
+
+function makeLion(x, z) {
+  const g = group(x, 0, z);
+
+  sphere(0, 1.0, 0, 0.72, red, g);
+  sphere(0, 1.4, 0.45, 0.43, gold, g);
+  sphere(-0.25, 1.5, 0.78, 0.15, white, g);
+  sphere(0.25, 1.5, 0.78, 0.15, white, g);
+  sphere(0, 1.2, 0.85, 0.18, black, g);
+
+  for (const dx of [-0.42, 0.42]) {
+    cylinder(dx, 0.3, 0, 0.15, 0.15, 0.55, red, g);
   }
 
   animated.push({
-    object: root,
-    type: "float",
-    phase: 0
-  });
-}
-
-// --------------------------------------------------
-// PAPER SHAPES
-// --------------------------------------------------
-
-function paperShape(points, material, z, depth = 0.12) {
-  const shape = new THREE.Shape();
-
-  shape.moveTo(points[0][0], points[0][1]);
-
-  for (let i = 1; i < points.length; i++) {
-    shape.lineTo(points[i][0], points[i][1]);
-  }
-
-  shape.closePath();
-
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelSegments: 2,
-    steps: 1,
-    bevelSize: 0.035,
-    bevelThickness: 0.025,
-    curveSegments: 16
+    object: g,
+    type: "bounce",
+    amount: 0.25
   });
 
-  return addMesh(
-    geometry,
-    material,
-    [0, 0, z]
-  );
-}
-
-function makeHill(color, z, height, phase) {
-  const points = [[-10, -4]];
-
-  for (let i = 0; i <= 24; i++) {
-    const x = -10 + (20 * i / 24);
-
-    const y =
-      -1.4 +
-      Math.sin(i * 0.32 + phase) * height * 0.4 +
-      Math.sin(i * 0.7 + phase) * height * 0.12;
-
-    points.push([x, y]);
-  }
-
-  points.push([10, -4]);
-
-  return paperShape(
-    points,
-    paperMaterial(color),
-    z,
-    0.16
-  );
-}
-
-function paperTree(x, y, z, scale, color) {
-  const trunk = paperShape(
-    [
-      [x - 0.12 * scale, y - 0.9 * scale],
-      [x + 0.12 * scale, y - 0.9 * scale],
-      [x + 0.12 * scale, y + 0.2 * scale],
-      [x - 0.12 * scale, y + 0.2 * scale]
-    ],
-    paperMaterial("#9a684b"),
-    z
-  );
-
-  const leaf = paperShape(
-    [
-      [x, y + 1.7 * scale],
-      [x - 0.85 * scale, y + 0.1 * scale],
-      [x + 0.85 * scale, y + 0.1 * scale]
-    ],
-    paperMaterial(color),
-    z + 0.05
-  );
-
-  return [trunk, leaf];
+  return g;
 }
 
 // --------------------------------------------------
-// PAPER CUT MINIATURE ENGINE
+// FIREWORKS
 // --------------------------------------------------
 
-function createPaperWorld() {
+const fireworks = [];
 
-  // Deep background
-  box(
-    scene,
-    paperMaterial("#a9c9d1"),
-    0, 0, -2.1,
-    22, 12, 0.3
-  );
+function makeFirework(x, y, z, color) {
+  const g = group(x, y, z);
 
-  // Distant mountains
-  paperShape(
-    [
-      [-10, -3], [-10, 1],
-      [-7, 5], [-5, 1],
-      [-2, 5.5], [1, 1],
-      [4, 4.8], [7, 1],
-      [10, 4], [10, -3]
-    ],
-    paperMaterial("#9abcc0"),
-    -1.5,
-    0.18
-  );
-
-  // Snow caps
-  paperShape(
-    [
-      [-7, 4.5], [-7, 5],
-      [-6.2, 4.2], [-5, 4.7],
-      [-5, 4.4], [-7, 3.8]
-    ],
-    paperMaterial("#f5eee0"),
-    -1.2
-  );
-
-  paperShape(
-    [
-      [-2.7, 4.9], [-2, 5.5],
-      [-1.1, 4.6], [-0.2, 4.9],
-      [-1.7, 4.0]
-    ],
-    paperMaterial("#fff4dc"),
-    -1.2
-  );
-
-  // Layered hills
-  makeHill("#b5c99b", -0.95, 2.0, 0.2);
-  makeHill("#86ae83", -0.55, 1.4, 1.5);
-  makeHill("#568f70", -0.1, 0.9, 3.0);
-
-  // Paper forest
-  const trees = [
-    [-8, -1.1, 1.2, "#386f62"],
-    [-6, -1.4, 0.9, "#4f9676"],
-    [-4.5, -1.7, 1.0, "#397c69"],
-    [4.3, -1.5, 1.1, "#3d806c"],
-    [6, -1.3, 0.9, "#4d9875"],
-    [8, -1.0, 1.2, "#38765f"]
-  ];
-
-  trees.forEach(([x, y, s, c]) => {
-    paperTree(x, y, 0.15, s, c);
-  });
-
-  // Foreground grass
-  makeHill("#3e785e", 0.45, 0.55, 1.8);
-
-  // Cottage silhouette
-  paperShape(
-    [
-      [-1.6, -2.0], [-1.6, 0.0],
-      [0, 1.55], [1.6, 0.0],
-      [1.6, -2.0]
-    ],
-    paperMaterial("#e6bd91"),
-    0.85
-  );
-
-  // Roof
-  paperShape(
-    [
-      [-2.0, 0], [0, 1.9], [2.0, 0],
-      [1.55, -0.1], [0, 1.35], [-1.55, -0.1]
-    ],
-    paperMaterial("#bd6956"),
-    1.0
-  );
-
-  // Door
-  paperShape(
-    [
-      [-0.32, -2.0], [-0.32, -0.75],
-      [0.32, -0.75], [0.32, -2.0]
-    ],
-    paperMaterial("#80523f"),
-    1.1
-  );
-
-  // Windows
-  for (const x of [-1.05, 1.05]) {
-    paperShape(
-      [
-        [x - 0.25, -0.3],
-        [x - 0.25, 0.3],
-        [x + 0.25, 0.3],
-        [x + 0.25, -0.3]
-      ],
-      paperMaterial("#b8dfe3"),
-      1.15
+  for (let i = 0; i < 20; i++) {
+    const a = i * Math.PI * 2 / 20;
+    const ray = sphere(
+      Math.cos(a) * 0.7,
+      Math.sin(a) * 0.7,
+      0,
+      0.055,
+      color,
+      g
     );
+    ray.scale.set(1, 1, 1);
   }
 
-  // Front flowers
-  for (let i = 0; i < 22; i++) {
-    const x = -8 + i * 0.75;
-    const y = -2.9 + Math.sin(i * 2.1) * 0.25;
+  g.scale.setScalar(0.01);
+  fireworks.push(g);
+  return g;
+}
 
-    paperShape(
-      [
-        [x, y],
-        [x - 0.12, y + 0.28],
-        [x, y + 0.42],
-        [x + 0.12, y + 0.28]
-      ],
-      paperMaterial(i % 2 ? "#e8bb71" : "#e69aaa"),
-      1.35,
-      0.08
-    );
-  }
+makeFirework(-3, 5, -3, gold);
+makeFirework(3, 5.5, -4, red);
+makeFirework(0, 6.5, -5, white);
 
-  // Paper base
-  box(
-    scene,
-    paperMaterial("#c68d68"),
-    0, -4.0, 0.3,
-    21, 0.35, 1.2
-  );
+// --------------------------------------------------
+// MOON AND STARS
+// --------------------------------------------------
+
+const moon = sphere(-3.4, 6.3, -5, 1.0, gold);
+moon.scale.set(1, 1, 0.2);
+
+for (let i = 0; i < 65; i++) {
+  const x = (Math.random() - 0.5) * 24;
+  const y = 3 + Math.random() * 8;
+  const z = -7 - Math.random() * 5;
+  const star = sphere(x, y, z, 0.035, white);
+
+  animated.push({
+    object: star,
+    type: "twinkle",
+    amount: 0.5
+  });
 }
 
 // --------------------------------------------------
-// BUILD ENGINE
+// CONCEPT-SPECIFIC OBJECTS
 // --------------------------------------------------
 
-if (ENGINE === "clay") {
-  createClayWorld();
-} else {
-  createPaperWorld();
+function addConcept() {
+  switch (CONCEPT) {
+
+    case "moonlit-village":
+      makeMosque();
+      for (let i = 0; i < 9; i++) {
+        makeLantern(
+          Math.cos(i * 0.7) * 3,
+          2.8 + (i % 3) * 0.5,
+          Math.sin(i * 0.7) * 2,
+          red, 0.35
+        );
+      }
+      break;
+
+    case "iftar-dinner":
+      makeFood(0, 0);
+      makeFood(-2, 1);
+      makeFood(2, 1);
+      for (let i = 0; i < 8; i++) {
+        makeLantern(Math.cos(i) * 2.5, 2.7,
+          Math.sin(i) * 2.5, gold, 0.28);
+      }
+      break;
+
+    case "ramadan-market":
+      for (let i = 0; i < 5; i++) {
+        const x = -3.2 + i * 1.6;
+        const stall = group(x, 0, -1.2);
+        box(0, 1, 0, 1.2, 1.3, 1, cream, stall);
+        box(0, 1.8, 0, 1.5, 0.16, 1.3, red, stall);
+        makeLantern(x, 2.7, -0.8, gold, 0.3);
+      }
+      break;
+
+    case "eid-town":
+      makeMosque();
+      makeLantern(-2, 3, 1, gold, 0.45);
+      makeLantern(2, 3, 1, red, 0.45);
+      for (let i = 0; i < 6; i++) {
+        box(-2.5 + i, 0.15, 2.5, 0.4, 0.25, 0.4,
+          i % 2 ? green : red);
+      }
+      break;
+
+    case "kindness-village":
+      makeFood(-1, 0);
+      makeFood(1, 0);
+      for (let i = 0; i < 7; i++) {
+        const person = group(
+          -2.5 + i * 0.8, 0, 2
+        );
+        sphere(0, 1.1, 0, 0.22, cream, person);
+        cylinder(0, 0.55, 0, 0.18, 0.24, 0.7,
+          i % 2 ? blue : red, person);
+        animated.push({
+          object: person,
+          type: "walk",
+          amount: 0.12
+        });
+      }
+      break;
+
+    case "lantern-town":
+      for (let i = 0; i < 18; i++) {
+        makeLantern(
+          Math.cos(i * 0.65) * 3.6,
+          2.5 + (i % 4) * 0.45,
+          Math.sin(i * 0.65) * 2.5,
+          i % 2 ? red : gold,
+          0.3
+        );
+      }
+      break;
+
+    case "dragon-festival":
+      makeDragon();
+      for (let i = 0; i < 8; i++) {
+        makeLantern(-3 + i * 0.85, 3.2, 2, red, 0.3);
+      }
+      break;
+
+    case "lion-celebration":
+      makeLion(-1.5, 0);
+      makeLion(1.5, 0);
+      for (let i = 0; i < 5; i++) {
+        const drum = cylinder(
+          -3 + i * 1.5, 0.55, 2.5,
+          0.35, 0.35, 0.55, red
+        );
+        drum.rotation.x = Math.PI / 2;
+      }
+      break;
+
+    case "lunar-reunion":
+      makeFood(0, 0);
+      makeFood(-2, 0);
+      makeFood(2, 0);
+      for (let i = 0; i < 6; i++) {
+        makeLantern(-2.5 + i, 3, -2,
+          i % 2 ? red : gold, 0.3);
+      }
+      break;
+
+    case "fireworks-city":
+      makeMosque();
+      for (let i = 0; i < 8; i++) {
+        makeHouse(
+          Math.cos(i * 0.8) * 3,
+          Math.sin(i * 0.8) * 2.2,
+          i % 2 ? red : cream,
+          0.55
+        );
+      }
+      break;
+
+    default:
+      makeMosque();
+      makeLantern(0, 3, 1, red, 0.4);
+  }
 }
 
+addConcept();
+
 // --------------------------------------------------
-// ANIMATION
+// CAMERA AND CINEMATIC ANIMATION
 // --------------------------------------------------
+
+const lookTarget = new THREE.Vector3(0, 1.2, 0);
+
+function smoothstep(x) {
+  return x * x * (3 - 2 * x);
+}
 
 window.renderAt = function(time) {
+  const phase = (time % DURATION) / DURATION;
+  const angle = phase * Math.PI * 2;
 
-  const t = Number(time);
+  // Smooth, seamless camera orbit and dolly
+  const orbit = angle;
+  const radius = 12.4 + Math.sin(angle) * 0.5;
 
-  if (!Number.isFinite(t)) {
-    throw new Error("Invalid frame time");
+  camera.position.set(
+    Math.cos(orbit) * radius,
+    6.1 + Math.sin(angle * 2) * 0.35,
+    Math.sin(orbit) * radius
+  );
+
+  camera.lookAt(lookTarget);
+
+  // Object motion
+  for (const item of animated) {
+    const p = item.object;
+    const a = angle;
+
+    if (item.type === "sway") {
+      p.rotation.z = Math.sin(a * 2) * item.amount;
+      p.rotation.x = Math.cos(a * 2) * item.amount * 0.5;
+    }
+
+    if (item.type === "swing") {
+      p.rotation.z = Math.sin(a) * item.amount;
+      p.position.y += 0;
+    }
+
+    if (item.type === "bounce") {
+      p.position.y = Math.abs(Math.sin(a * 2)) * item.amount;
+      p.rotation.y = Math.sin(a) * 0.15;
+    }
+
+    if (item.type === "walk") {
+      p.position.x += Math.sin(a * 2) * 0.001;
+      p.position.y = Math.abs(Math.sin(a * 4)) * item.amount;
+    }
+
+    if (item.type === "twinkle") {
+      const s = 0.7 + Math.sin(a * 3 + p.position.x) * 0.3;
+      p.scale.setScalar(s);
+    }
   }
 
-  if (ENGINE === "clay") {
-    animated.forEach(item => {
-      const phase = item.phase;
-
-      if (item.type === "sway") {
-        item.object.rotation.z =
-          Math.sin(t * 1.5 + phase) * 0.035;
-      }
-
-      if (item.type === "cloud") {
-        item.object.position.x =
-          -5 + phase * 2.5 + Math.sin(t * 0.18 + phase) * 0.3;
-      }
-
-      if (item.type === "float") {
-        item.object.position.y =
-          Math.sin(t * Math.PI * 2 / 10) * 0.09;
-      }
+  // Dragon body wave
+  for (const d of dragonParts) {
+    d.body.forEach((part, i) => {
+      part.position.y =
+        Math.sin(angle + i * 0.48) * 0.42;
+      part.position.z =
+        Math.cos(angle + i * 0.48) * 0.25;
     });
 
-    camera.position.x =
-      10 + Math.sin(t * 0.35) * 0.45;
-
-    camera.lookAt(0, 1.1, 0);
-
-  } else {
-
-    camera.position.x =
-      Math.sin(t * 0.35) * 0.45;
-
-    camera.position.y =
-      2.5 + Math.sin(t * 0.5) * 0.12;
-
-    camera.lookAt(0, 0, 0);
+    d.head.rotation.y = Math.sin(angle) * 0.3;
   }
+
+  // Fireworks pulse and burst
+  fireworks.forEach((f, i) => {
+    const local = (phase * 3 + i * 0.34) % 1;
+    const burst = smoothstep(local);
+    f.scale.setScalar(0.08 + burst * 1.5);
+    f.rotation.z = angle * 0.3;
+  });
+
+  // Water shimmer
+  pond.material.opacity = 0.82;
+  pond.scale.y = 0.7 + Math.sin(angle * 2) * 0.025;
+
+  // Gentle moving light
+  warmLight.position.x = Math.sin(angle) * 3;
+  warmLight.position.z = Math.cos(angle) * 3;
 
   renderer.render(scene, camera);
 };
 
-// First frame
-window.renderAt(0);
+// --------------------------------------------------
+// READY
+// --------------------------------------------------
 
+window.renderAt(0);
 window.__READY = true;
+
+console.log("3D STUDIO READY");
+console.log("ENGINE:", ENGINE);
+console.log("CONCEPT:", CONCEPT);
+console.log("RESOLUTION:", W, "x", H);
