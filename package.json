@@ -1,0 +1,20 @@
+
+{
+  "name": "stock-videos-3d-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Procedural 3D clay and layered papercut miniature video generator",
+  "scripts": {
+    "render": "node render.mjs",
+    "render:clay": "node render.mjs --engine clay",
+    "render:paper": "node render.mjs --engine papercut"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "playwright": "^1.57.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
